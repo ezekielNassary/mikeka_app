@@ -102,11 +102,10 @@ export const formatDay = (key) => {
 // A match is treated as finished ~2h45m after kickoff (90' + HT + stoppage).
 const FULL_TIME_MS = 165 * 60 * 1000;
 
-export const kickoffState = (ts, status) => {
+export const kickoffState = (ts, status, now = Date.now()) => {
   const t = Number(ts);
   const hasTime = ts != null && !isNaN(t) && t > 0;
   const s = String(status || '').toLowerCase();
-  const now = Date.now();
   const passed = hasTime && t <= now;
   const statusEnded = /end|finish|closed|abandon|postpon|postp|result|cancel/.test(s);
   const statusLive = /live|in ?play|1st|2nd|half|\bht\b|break|set \d/.test(s);
@@ -115,5 +114,5 @@ export const kickoffState = (ts, status) => {
   return { started: false, live: false, ended: false };
 };
 
-export const isStarted = (ts, status) => kickoffState(ts, status).started;
-export const isEnded = (ts, status) => kickoffState(ts, status).ended;
+export const isStarted = (ts, status, now) => kickoffState(ts, status, now).started;
+export const isEnded = (ts, status, now) => kickoffState(ts, status, now).ended;

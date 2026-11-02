@@ -1,3 +1,5 @@
+import ThemeToggle from './ThemeToggle.jsx';
+
 const ICONS = {
   home: (
     <path d="M3 10.5L12 3l9 7.5M5 9.5V20a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1V9.5" />
@@ -84,7 +86,7 @@ function SidebarItem({ item, active, onSelect, nested = false }) {
   );
 }
 
-export default function Sidebar({ active, onSelect, open, onClose }) {
+export default function Sidebar({ active, onSelect, open, onClose, theme, onToggleTheme }) {
   return (
     <>
       {open && <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden" onClick={onClose} />}
@@ -101,11 +103,14 @@ export default function Sidebar({ active, onSelect, open, onClose }) {
               Mikeka<span className="text-emerald-400">.</span>
             </span>
           </div>
-          <button onClick={onClose} className="lg:hidden w-8 h-8 rounded-lg hover:bg-ink-800 text-slate-400 flex items-center justify-center cursor-pointer">
-            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M18 6L6 18M6 6l12 12" />
-            </svg>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <ThemeToggle theme={theme} onToggle={onToggleTheme} className="border-0 w-8 h-8" />
+            <button onClick={onClose} className="lg:hidden w-8 h-8 rounded-lg hover:bg-ink-800 text-slate-400 flex items-center justify-center cursor-pointer">
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M18 6L6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
         </div>
 
         <nav className="flex-1 overflow-y-auto p-3 space-y-1">

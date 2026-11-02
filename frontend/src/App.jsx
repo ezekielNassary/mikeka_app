@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useOddsLoader } from './hooks/useOddsLoader.js';
-import { labelLeague, leagueRank, localDateKey, dateKeyOffset, todayKey, formatDay } from './lib/constants.js';
+import { labelLeague, leagueRank, localDateKey, dateKeyOffset, todayKey, formatDay, isEnded } from './lib/constants.js';
 import { collectAutoPicks, AUTO_MAX_PICKS } from './lib/autoPick.js';
 import DayFilter from './components/DayFilter.jsx';
 import LeagueFilter from './components/LeagueFilter.jsx';
@@ -9,17 +9,18 @@ import SlipPanel from './components/SlipPanel.jsx';
 import AiButton from './components/AiButton.jsx';
 import AutoPickDialog from './components/AutoPickDialog.jsx';
 import Sidebar from './components/Sidebar.jsx';
+import ThemeToggle from './components/ThemeToggle.jsx';
+import { getStoredTheme, applyTheme } from './lib/theme.js';
 import StatsView from './views/StatsView.jsx';
 import MatchesView from './views/MatchesView.jsx';
 import BookingLoadModal from './components/BookingLoadModal.jsx';
 import { loadSlip, saveSlip } from './lib/slipStorage.js';
 
 // SportyBet only lists matches that haven't kicked off yet, so there is never
-// anything for past days. 'all' maps to today..tomorrow, 'week' to today..+7.
+// anything for past days. 'all' maps to today..tomorrow.
 // A yyyy-mm-dd maps to that single day; the day presets map to their own day.
 const resolveDateRange = (value) => {
   if (value === 'all') return { from: todayKey(), to: dateKeyOffset(1) };
-  if (value === 'week') return { from: dateKeyOffset(0), to: dateKeyOffset(7) };
   if (value === 'today') return { key: todayKey() };
   if (value === 'tomorrow') return { key: dateKeyOffset(1) };
   return { key: value }; // a yyyy-mm-dd
@@ -35,7 +36,7 @@ const matchesDayRange = (ts, range) => {
 export default function App() {
   const { tournaments, phase, loading, error, retry } = useOddsLoader();
 
-  const [day, setDay] = useState('all');
+  const [day, setDay] = useState('today');
   const [league, setLeague] = useState('all');
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState(null);
@@ -54,11 +55,18 @@ export default function App() {
   const [autoTopLeagues, setAutoTopLeagues] = useState(true);
 
   const [now, setNow] = useState(Date.now());
+  const [theme, setTheme] = useState(getStoredTheme);
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+
+  const toggleTheme = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
 
   useEffect(() => {
     saveSlip(picks);
@@ -73,6 +81,7 @@ export default function App() {
         ...t,
         events: (t.events || []).filter((e) => {
           if (!matchesDayRange(e.startTimeUTC, range)) return false;
+          if (isEnded(e.startTimeUTC, e.status, now)) return false;
           if (q && !(`${e.homeTeam} ${e.awayTeam}`.toLowerCase().includes(q))) return false;
           return true;
         }),
@@ -158,25 +167,12 @@ export default function App() {
 
   return (
     <div className="min-h-screen lg:pl-60">
-      <Sidebar active={navKey} onSelect={selectView} open={navOpen} onClose={() => setNavOpen(false)} />
+      <Sidebar active={navKey} onSelect={selectView} open={navOpen} onClose={() => setNavOpen(false)} theme={theme} onToggleTheme={toggleTheme} />
 
       <div className="pb-28">
         {view === 'home' && (
           <div className="max-w-6xl mx-auto px-3 sm:px-4 mt-4">
             <div className="flex flex-wrap items-center gap-2">
-              <button onClick={() => setBookingOpen(true)} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-ink-950 font-bold px-4 py-2.5 text-sm shadow-lg shadow-emerald-500/15 cursor-pointer">
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-                  <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
-                </svg>
-                Load SportyBet Code
-              </button>
-              <button onClick={() => setAutoOpen(true)} disabled={!tournaments.length} className="flex items-center gap-2 rounded-xl bg-ink-800 hover:bg-ink-700 border border-ink-700 disabled:opacity-40 text-slate-200 font-bold px-4 py-2.5 text-sm cursor-pointer">
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8L12 14.6 7.1 18.2l1.9-5.8L4 8.8h6.1z" />
-                </svg>
-                Auto Pick
-              </button>
               <button onClick={() => selectView('upcoming')} className="flex items-center gap-2 rounded-xl bg-ink-800 hover:bg-ink-700 border border-ink-700 text-slate-200 font-bold px-4 py-2.5 text-sm cursor-pointer">
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <circle cx="12" cy="12" r="9" />
@@ -207,10 +203,12 @@ export default function App() {
           onBack={() => selectView('home')}
           tab={navKey === 'stats-teams' ? 'teams' : 'leagues'}
           onTabChange={(t) => setNavKey(t === 'teams' ? 'stats-teams' : 'stats-leagues')}
+          theme={theme}
+          onToggleTheme={toggleTheme}
         />
       )}
-      {view === 'upcoming' && <MatchesView mode="upcoming" onBack={() => selectView('home')} />}
-      {view === 'results' && <MatchesView mode="results" onBack={() => selectView('home')} />}
+      {view === 'upcoming' && <MatchesView mode="upcoming" onBack={() => selectView('home')} theme={theme} onToggleTheme={toggleTheme} />}
+      {view === 'results' && <MatchesView mode="results" onBack={() => selectView('home')} theme={theme} onToggleTheme={toggleTheme} />}
 
       {view !== 'home' && view !== 'stats' && view !== 'upcoming' && view !== 'results' && (
         <main className="max-w-6xl mx-auto px-3 sm:px-4 py-24 text-center">
@@ -250,6 +248,7 @@ export default function App() {
               className="w-full rounded-xl bg-ink-800 border border-ink-700 pl-9 pr-3 py-2 text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/60"
             />
           </div>
+          <ThemeToggle theme={theme} onToggle={toggleTheme} />
         </div>
 
         <div className="max-w-6xl mx-auto px-3 sm:px-4 pb-3 flex flex-wrap items-center gap-2">
@@ -258,8 +257,15 @@ export default function App() {
           <div className="flex items-center gap-3 ml-auto">
             <div className="text-xs text-slate-500 hidden sm:block">
               <span className="font-bold text-slate-300 tabular-nums">{matchCount.toLocaleString()}</span> matches
-              {range?.key ? <span> · {formatDay(range.key)}</span> : day === 'week' ? <span> · next 7 days</span> : <span> · today & tomorrow</span>}
+              {range?.key ? <span> · {formatDay(range.key)}</span> : <span> · today & tomorrow</span>}
             </div>
+            <button onClick={() => setBookingOpen(true)} className="flex items-center gap-2 rounded-xl bg-ink-800 hover:bg-ink-700 border border-ink-700 text-slate-200 font-bold px-3 sm:px-4 py-2.5 text-sm cursor-pointer">
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
+              </svg>
+              Load Code
+            </button>
             <AiButton onClick={() => setAutoOpen(true)} disabled={!tournaments.length} />
           </div>
         </div>
@@ -282,7 +288,7 @@ export default function App() {
           </div>
         ) : filtered.length === 0 ? (
           <div className="py-24 text-center">
-            <p className="text-slate-400 font-semibold mb-1">No matches{range?.key ? ` on ${formatDay(range.key)}` : day === 'week' ? ' in the next 7 days' : ' today or tomorrow'}</p>
+            <p className="text-slate-400 font-semibold mb-1">No matches{range?.key ? ` on ${formatDay(range.key)}` : ' today or tomorrow'}</p>
             <p className="text-sm text-slate-500">
               {loading ? 'Still loading — more matches may appear.' : 'Try another day or clear your search.'}
             </p>
@@ -328,7 +334,7 @@ export default function App() {
         onToggle={() => setSlipOpen((o) => !o)}
         onEdit={updatePick}
         onRemove={(p) => setPicks((prev) => prev.filter((x) => x !== p))}
-        onClear={() => setPicks([])}
+        onClear={() => { setPicks([]); setSlipOpen(false); }}
       />
 
       <AutoPickDialog

@@ -133,7 +133,7 @@ export default function SlipPanel({ picks, tournaments = [], onEdit, onRemove, o
         </button>
       )}
 
-      {open && (
+      {open && picks.length > 0 && (
         <aside className="fixed bottom-4 right-4 z-40 w-[min(360px,calc(100vw-2rem))] max-h-[80vh] flex flex-col rounded-2xl border border-ink-700 bg-ink-900/95 backdrop-blur shadow-2xl animate-fade-in">
           <header className="flex items-center justify-between px-4 py-3 border-b border-ink-700">
             <div className="flex items-center gap-2">

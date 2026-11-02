@@ -66,6 +66,34 @@ export default function AutoPickDialog({
     setSelections(base);
   };
 
+  // Toggle every Over or Under line at once so a whole side can be cleared.
+  const toggleSideAll = (cat, side, on) => {
+    const info = markets.find((m) => m.cat === cat);
+    if (!info) return;
+    const sideKeys = info.lines.map((l) => `${cat}:${l}:${side}`);
+    let base = [...selections];
+    if (base.includes(cat)) {
+      base = base.filter((k) => k !== cat);
+      for (const k of expandCat(cat)) if (!base.includes(k)) base.push(k);
+    }
+    // Split any whole-line selection into its two sides before clearing one.
+    for (const l of info.lines) {
+      const lineKey = `${cat}:${l}`;
+      if (!base.includes(lineKey)) continue;
+      base = base.filter((k) => k !== lineKey);
+      for (const s of ['over', 'under']) {
+        const k = `${cat}:${l}:${s}`;
+        if (!base.includes(k)) base.push(k);
+      }
+    }
+    if (on) {
+      for (const k of sideKeys) if (!base.includes(k)) base.push(k);
+    } else {
+      base = base.filter((k) => !sideKeys.includes(k));
+    }
+    setSelections(base);
+  };
+
   const selectAll = () => setSelections(markets.map((m) => m.cat));
   const clearAll = () => setSelections([]);
 
@@ -129,24 +157,45 @@ export default function AutoPickDialog({
                       {showLines && (
                         <div className="mt-2 pl-6 space-y-1">
                           {withSides
-                            ? lines.map((l) => (
-                                <div key={l} className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                            ? (
+                                <div className="space-y-2">
                                   {['over', 'under'].map((side) => {
-                                    const key = `${cat}:${l}:${side}`;
+                                    const sideKeys = lines.map((l) => `${cat}:${l}:${side}`);
+                                    const sideOn = catOn || (sideKeys.length > 0 && sideKeys.every((k) => selections.includes(k)));
+                                    const someOn = !sideOn && sideKeys.some((k) => selections.includes(k));
                                     return (
-                                      <label key={side} className="flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer select-none">
-                                        <input
-                                          type="checkbox"
-                                          checked={catOn || selections.includes(key)}
-                                          onChange={(e) => toggleSide(cat, l, side, e.target.checked)}
-                                          className="accent-emerald-500 w-3.5 h-3.5 cursor-pointer"
-                                        />
-                                        {side === 'over' ? 'Over' : 'Under'} {l}
-                                      </label>
+                                      <div key={side}>
+                                        <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-300 cursor-pointer select-none">
+                                          <input
+                                            type="checkbox"
+                                            checked={sideOn}
+                                            ref={(el) => { if (el) el.indeterminate = someOn; }}
+                                            onChange={(e) => toggleSideAll(cat, side, e.target.checked)}
+                                            className="accent-emerald-500 w-3.5 h-3.5 cursor-pointer"
+                                          />
+                                          All {side === 'over' ? 'Over' : 'Under'}
+                                        </label>
+                                        <div className="mt-1 pl-5 flex flex-wrap gap-x-3 gap-y-1">
+                                          {lines.map((l) => {
+                                            const key = `${cat}:${l}:${side}`;
+                                            return (
+                                              <label key={l} className="flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer select-none">
+                                                <input
+                                                  type="checkbox"
+                                                  checked={catOn || selections.includes(key)}
+                                                  onChange={(e) => toggleSide(cat, l, side, e.target.checked)}
+                                                  className="accent-emerald-500 w-3.5 h-3.5 cursor-pointer"
+                                                />
+                                                {side === 'over' ? 'Over' : 'Under'} {l}
+                                              </label>
+                                            );
+                                          })}
+                                        </div>
+                                      </div>
                                     );
                                   })}
                                 </div>
-                              ))
+                              )
                             : lines.map((l) => (
                                 <label key={l} className="flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer select-none">
                                   <input
@@ -203,7 +252,7 @@ export default function AutoPickDialog({
               <span className="text-slate-200">Top leagues first</span>
             </label>
             <p className="text-[11px] text-slate-500 mt-2">
-              Pick exact Over/Under lines too — you can take Over 1.5 without Under 1.5. {topLeaguesFirst ? 'Top-league matches are picked first, then the rest by best probability' : 'Every match is ranked by best probability'}; the odds floor eases if needed.
+              Pick exact Over/Under lines too — use All Over / All Under to clear a whole side. {topLeaguesFirst ? 'Top-league matches are picked first, then the rest by best probability' : 'Every match is ranked by best probability'}; the odds floor eases if needed.
             </p>
           </section>
         </div>

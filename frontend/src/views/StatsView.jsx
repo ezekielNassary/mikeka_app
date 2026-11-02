@@ -5,6 +5,7 @@ import LeagueList from '../components/stats/LeagueList.jsx';
 import LeagueDetail from '../components/stats/LeagueDetail.jsx';
 import TeamSearch from '../components/stats/TeamSearch.jsx';
 import TeamDetail from '../components/stats/TeamDetail.jsx';
+import ThemeToggle from '../components/ThemeToggle.jsx';
 import { StatsLoader } from '../components/stats/Loaders.jsx';
 
 function Root({ onLeague, onTeam, tab, setTab }) {
@@ -48,7 +49,7 @@ function Root({ onLeague, onTeam, tab, setTab }) {
   );
 }
 
-export default function StatsView({ onBack, tab = 'leagues', onTabChange }) {
+export default function StatsView({ onBack, tab = 'leagues', onTabChange, theme, onToggleTheme }) {
   const [localTab, setLocalTab] = useState(tab);
   const [stack, setStack] = useState([{ type: 'root' }]);
   const cur = stack[stack.length - 1];
@@ -84,8 +85,8 @@ export default function StatsView({ onBack, tab = 'leagues', onTabChange }) {
               <path d="M15 18l-6-6 6-6" />
             </svg>
           </button>
-          <span className="text-2xl">📊</span>
-          <h1 className="text-2xl font-black tracking-tight text-white">Football Statistics</h1>
+          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-white">Football Statistics</h1>
+          <ThemeToggle theme={theme} onToggle={onToggleTheme} className="ml-auto" />
         </div>
         <p className="text-sm text-slate-500 mt-1 ml-[46px]">Standings, results and team form — powered by FotMob.</p>
       </header>

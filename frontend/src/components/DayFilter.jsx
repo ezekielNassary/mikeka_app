@@ -4,7 +4,6 @@ const PRESETS = [
   { key: 'all', label: 'All days' },
   { key: 'today', label: 'Today' },
   { key: 'tomorrow', label: 'Tomorrow' },
-  { key: 'week', label: 'Next 7 days' },
 ];
 
 export default function DayFilter({ value, onChange }) {
@@ -15,7 +14,6 @@ export default function DayFilter({ value, onChange }) {
   };
   const presetTitle = {
     all: `${formatDay(today)} – ${formatDay(dateKeyOffset(1))}`,
-    week: `${formatDay(today)} – ${formatDay(dateKeyOffset(7))}`,
   };
 
   const isPreset = PRESETS.some((p) => p.key === value);
@@ -51,7 +49,7 @@ export default function DayFilter({ value, onChange }) {
           type="date"
           value={custom}
           onChange={(e) => onChange(e.target.value || 'all')}
-          className="bg-transparent text-xs text-slate-200 focus:outline-none [color-scheme:dark] cursor-pointer"
+          className="bg-transparent text-xs text-slate-200 focus:outline-none cursor-pointer"
         />
       </div>
 

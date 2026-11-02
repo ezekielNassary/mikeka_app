@@ -3,7 +3,7 @@ import { useAsync } from '../../hooks/useAsync.js';
 import { fetchTeam } from '../../lib/statsApi.js';
 import Crest from './Crest.jsx';
 import MatchLine from './MatchLine.jsx';
-import FormStrip from './FormStrip.jsx';
+import { FormDonut, FormResults } from './FormStrip.jsx';
 import SummaryStat from './SummaryStat.jsx';
 import { Skeleton, SkeletonRow } from './Loaders.jsx';
 
@@ -68,7 +68,11 @@ export default function TeamDetail({ teamId, onBack, onTeam }) {
 
       <section className="rounded-2xl border border-ink-700 bg-ink-850/40 p-4">
         <h3 className="text-[11px] font-bold uppercase tracking-wide text-slate-400 mb-3">Recent form</h3>
-        <FormStrip form={data.form} onTeam={onTeam} />
+        <FormDonut form={data.form} />
+        <div className="mt-3">
+          <p className="text-[10px] uppercase tracking-wide text-slate-500 mb-1.5">Last 5 matches</p>
+          <FormResults form={data.form} onTeam={onTeam} />
+        </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
           <SummaryStat label="Record" value={`${summary.wins}-${summary.draws}-${summary.losses}`} />
           <SummaryStat label="Points (form)" value={summary.wins * 3 + summary.draws} tone="text-emerald-400" />
@@ -87,7 +91,16 @@ export default function TeamDetail({ teamId, onBack, onTeam }) {
       <section>
         <h3 className="text-[11px] font-bold uppercase tracking-wide text-slate-400 mb-2">Recent results</h3>
         {recent.length ? (
-          <div className="space-y-2">{recent.map((m) => <MatchLine key={m.id} match={m} onTeam={onTeam} />)}</div>
+          <div className="space-y-2">
+            {recent.map((m) => (
+              <MatchLine
+                key={m.id}
+                match={m}
+                onTeam={onTeam}
+                outcome={m.result === 1 ? 'W' : m.result === -1 ? 'L' : m.result === 0 ? 'D' : undefined}
+              />
+            ))}
+          </div>
         ) : (
           <p className="text-sm text-slate-500 py-4">No recent results.</p>
         )}

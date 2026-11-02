@@ -29,17 +29,24 @@ function TeamSide({ side, align, onTeam }) {
   );
 }
 
-export default function MatchLine({ match, onTeam, onMatch, showTournament = false }) {
+const OUTCOME_TONE = {
+  W: 'border-emerald-500/40 bg-emerald-500/10',
+  L: 'border-rose-500/40 bg-rose-500/10',
+  D: 'border-ink-700 bg-ink-850/40',
+};
+
+export default function MatchLine({ match, onTeam, onMatch, showTournament = false, outcome }) {
   const { home, away, state, score, reason, utcTime } = match;
   const live = state === 'LIVE';
   const finished = state === 'FT' || state === 'CANCELED';
   const played = finished || live;
+  const tone = OUTCOME_TONE[outcome] || OUTCOME_TONE.D;
 
   return (
     <div
       onClick={onMatch}
       role={onMatch ? 'button' : undefined}
-      className={`rounded-xl border border-ink-700 bg-ink-850/40 px-3 py-2.5 ${onMatch ? 'cursor-pointer transition-colors hover:border-emerald-500/50 hover:bg-ink-800' : ''}`}
+      className={`rounded-xl border ${tone} px-3 py-2.5 ${onMatch ? 'cursor-pointer transition-colors hover:border-emerald-500/50 hover:bg-ink-800' : ''}`}
     >
       {showTournament && match.tournament && (
         <div className="text-[10px] uppercase tracking-wide text-slate-500 mb-1 truncate">{match.tournament}</div>

@@ -2,7 +2,8 @@ import { useAsync } from '../../hooks/useAsync.js';
 import { fetchMatch } from '../../lib/statsApi.js';
 import Crest from './Crest.jsx';
 import MatchLine from './MatchLine.jsx';
-import FormStrip from './FormStrip.jsx';
+import { FormDonut, FormResults } from './FormStrip.jsx';
+import MatchOutlook from './MatchOutlook.jsx';
 import SummaryStat from './SummaryStat.jsx';
 import { Skeleton, SkeletonRow } from './Loaders.jsx';
 
@@ -23,7 +24,11 @@ function TeamBlock({ team, form, sum, onTeam }) {
           <p className="text-[10px] uppercase tracking-wide text-slate-500">Last 5</p>
         </button>
       </div>
-      <FormStrip form={form} onTeam={onTeam} />
+      <FormDonut form={form} />
+      <div className="mt-3">
+        <p className="text-[10px] uppercase tracking-wide text-slate-500 mb-1.5">Last 5 matches</p>
+        <FormResults form={form} onTeam={onTeam} />
+      </div>
       <div className="grid grid-cols-2 gap-2 mt-3">
         <SummaryStat label="Form record" value={`${sum.w}-${sum.d}-${sum.l}`} />
         <SummaryStat label="Goals (GF/GA)" value={`${sum.gf}/${sum.ga}`} />
@@ -116,6 +121,8 @@ export default function MatchDetail({ matchId, onBack, onTeam }) {
           </div>
         </section>
       )}
+
+      <MatchOutlook home={home} away={away} homeSum={homeSum} awaySum={awaySum} h2h={h2h} />
     </div>
   );
 }

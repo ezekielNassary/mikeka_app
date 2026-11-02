@@ -216,15 +216,15 @@ const mapH2H = (m) => {
   const st = m.status || {};
   const homeScore = m.home?.score;
   const awayScore = m.away?.score;
-  const hasScore = homeScore != null && awayScore != null;
+  const score = st.scoreStr || m.scoreStr || (homeScore != null && awayScore != null ? `${homeScore} - ${awayScore}` : null);
   return {
     id: String((String(m.matchUrl || '').split('#').pop()) || m.matchUrl || ''),
     utcTime: st.utcTime || m.time?.utcTime || null,
     leagueName: m.league?.name || '',
     home: { id: String(m.home?.id ?? ''), name: m.home?.name || '', logo: teamLogoUrl(m.home?.id) },
     away: { id: String(m.away?.id ?? ''), name: m.away?.name || '', logo: teamLogoUrl(m.away?.id) },
-    state: st.cancelled ? 'CANCELED' : st.finished || m.finished ? 'FT' : st.started ? 'LIVE' : 'SCHEDULED',
-    score: hasScore ? `${homeScore} - ${awayScore}` : null,
+    state: st.cancelled ? 'CANCELED' : st.finished || m.finished || score ? 'FT' : st.started ? 'LIVE' : 'SCHEDULED',
+    score,
   };
 };
 

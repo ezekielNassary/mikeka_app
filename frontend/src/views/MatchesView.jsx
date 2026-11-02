@@ -6,6 +6,7 @@ import Crest from '../components/stats/Crest.jsx';
 import MatchLine from '../components/stats/MatchLine.jsx';
 import MatchDetail from '../components/stats/MatchDetail.jsx';
 import TeamDetail from '../components/stats/TeamDetail.jsx';
+import ThemeToggle from '../components/ThemeToggle.jsx';
 import { StatsLoader } from '../components/stats/Loaders.jsx';
 
 const shiftKey = (key, delta) => {
@@ -78,19 +79,17 @@ function MatchList({ date, setDate, onMatch, resetLabel }) {
 const MODES = {
   upcoming: {
     title: 'Upcoming Matches',
-    emoji: '📅',
     blurb: 'Fixtures ahead — tap one for team form & stats.',
     resetLabel: 'Today',
   },
   results: {
     title: 'Results',
-    emoji: '🏆',
     blurb: 'Finished matches and scores — tap one for team form & stats.',
     resetLabel: 'Latest',
   },
 };
 
-export default function MatchesView({ onBack, mode = 'upcoming' }) {
+export default function MatchesView({ onBack, mode = 'upcoming', theme, onToggleTheme }) {
   const cfg = MODES[mode] || MODES.upcoming;
   // Upcoming opens on today and looks forward; Results opens on yesterday so
   // there are finished matches to show right away.
@@ -113,8 +112,8 @@ export default function MatchesView({ onBack, mode = 'upcoming' }) {
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
           </button>
-          <span className="text-2xl">{cfg.emoji}</span>
-          <h1 className="text-2xl font-black tracking-tight text-white">{cfg.title}</h1>
+          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-white">{cfg.title}</h1>
+          <ThemeToggle theme={theme} onToggle={onToggleTheme} className="ml-auto" />
         </div>
         <p className="text-sm text-slate-500 mt-1 ml-[46px]">{cfg.blurb}</p>
       </header>
