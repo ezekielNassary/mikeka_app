@@ -11,6 +11,8 @@ export default function AutoPickDialog({
   setTarget,
   minOdds,
   setMinOdds,
+  topLeaguesFirst,
+  setTopLeaguesFirst,
   onGenerate,
 }) {
   const markets = useMemo(() => availableAutoMarkets(tournaments), [tournaments]);
@@ -191,8 +193,17 @@ export default function AutoPickDialog({
                 />
               </label>
             </div>
+            <label className="mt-3 flex items-center gap-2 rounded-xl border border-ink-700 bg-ink-850/60 px-3 py-2.5 text-sm font-semibold cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={topLeaguesFirst}
+                onChange={(e) => setTopLeaguesFirst(e.target.checked)}
+                className="accent-emerald-500 w-4 h-4 cursor-pointer"
+              />
+              <span className="text-slate-200">Top leagues first</span>
+            </label>
             <p className="text-[11px] text-slate-500 mt-2">
-              Pick exact Over/Under lines too — you can take Over 1.5 without Under 1.5. We choose the safest odd per match and ease the odds floor if needed.
+              Pick exact Over/Under lines too — you can take Over 1.5 without Under 1.5. {topLeaguesFirst ? 'Top-league matches are picked first, then the rest by best probability' : 'Every match is ranked by best probability'}; the odds floor eases if needed.
             </p>
           </section>
         </div>

@@ -79,7 +79,7 @@ export default function MatchRow({ event, expanded, onToggle, pick, onPick }) {
   const kick = kickoffState(event.startTimeUTC, event.status);
 
   return (
-    <div className="rounded-xl border border-ink-700 bg-ink-850/60 overflow-hidden animate-fade-in">
+    <div className={`rounded-xl border bg-ink-850/60 overflow-hidden animate-fade-in ${pick ? 'border-emerald-500/80' : 'border-ink-700'}`}>
       <button onClick={onToggle} className="w-full flex items-center gap-3 px-3 sm:px-3.5 py-3 text-left cursor-pointer hover:bg-ink-800/50">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">

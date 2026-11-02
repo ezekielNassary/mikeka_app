@@ -23,6 +23,47 @@ export const labelLeague = (name, country) => {
   return code ? `${name} (${code})` : name;
 };
 
+const normalizeLeagueName = (name) =>
+  String(name || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '');
+
+const TOP_LEAGUE_TIERS = [
+  ['uefachampionsleague', 'championsleague'],
+  ['premierleague', 'englishpremierleague', 'epl'],
+  ['laliga', 'spanishlaliga'],
+  ['seriea', 'italianseriea'],
+  ['bundesliga', 'germanbundesliga'],
+  ['ligue1', 'frenchligue1'],
+  ['uefaeuropaleague', 'europaleague'],
+  ['uefaeuropaconferenceleague', 'uefaconferenceleague', 'conferenceleague'],
+  ['eredivisie'],
+  ['primeiraliga', 'ligaportugal'],
+  ['superturkey', 'superlig', 'turkishsuperlig'],
+  ['championship', 'englishchampionship'],
+  ['saudiproleague', 'saudiprofessionalleague'],
+  ['mls', 'majorleaguesoccer'],
+  ['ligamx'],
+  ['brasileirao', 'campeonatobrasileiro', 'brasileiraoseriea'],
+  ['copalibertadores', 'libertadores'],
+  ['afcchampionsleague'],
+  ['cafchampionsleague'],
+  ['facup'],
+  ['copadelrey'],
+  ['coppaitalia'],
+  ['dfbpokal'],
+  ['coupedefrance'],
+  ['carabaocup', 'eflcup'],
+];
+
+export const leagueRank = (name) => {
+  const n = normalizeLeagueName(name);
+  const rank = TOP_LEAGUE_TIERS.findIndex((aliases) => aliases.includes(n));
+  return rank === -1 ? TOP_LEAGUE_TIERS.length : rank;
+};
+
 const TIERS = [
   { min: 0.9, cls: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400' },
   { min: 0.75, cls: 'bg-lime-500/15 border-lime-500/40 text-lime-400' },

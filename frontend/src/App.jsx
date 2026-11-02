@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useOddsLoader } from './hooks/useOddsLoader.js';
-import { labelLeague, localDateKey, dateKeyOffset, todayKey, formatDay } from './lib/constants.js';
+import { labelLeague, leagueRank, localDateKey, dateKeyOffset, todayKey, formatDay } from './lib/constants.js';
 import { collectAutoPicks, AUTO_MAX_PICKS } from './lib/autoPick.js';
 import DayFilter from './components/DayFilter.jsx';
 import LeagueFilter from './components/LeagueFilter.jsx';
@@ -51,6 +51,7 @@ export default function App() {
   const [autoMarkets, setAutoMarkets] = useState([]);
   const [autoTarget, setAutoTarget] = useState('20');
   const [autoMinOdds, setAutoMinOdds] = useState('1.2');
+  const [autoTopLeagues, setAutoTopLeagues] = useState(true);
 
   const [now, setNow] = useState(Date.now());
 
@@ -77,7 +78,7 @@ export default function App() {
         }),
       }))
       .filter((t) => t.events.length > 0)
-      .sort((a, b) => (a.name > b.name ? 1 : -1));
+      .sort((a, b) => leagueRank(a.name) - leagueRank(b.name) || a.name.localeCompare(b.name));
   }, [tournaments, range, q, now]);
 
   const filtered = useMemo(
@@ -121,6 +122,10 @@ export default function App() {
     setSlipOpen(true);
   };
 
+  const updatePick = (oldPick, newPick) => {
+    setPicks((prev) => prev.map((p) => (p.matchKey === oldPick.matchKey ? newPick : p)));
+  };
+
   const applyBooking = (newPicks) => {
     if (!Array.isArray(newPicks) || !newPicks.length) return;
     setPicks((prev) => {
@@ -138,6 +143,7 @@ export default function App() {
       markets: autoMarkets,
       minOdds: autoMinOdds,
       target,
+      topLeaguesFirst: autoTopLeagues,
       filterEvent: (e, t) =>
         matchesDayRange(e.startTimeUTC, range) &&
         (league === 'all' || String(t.id) === league),
@@ -317,8 +323,10 @@ export default function App() {
 
       <SlipPanel
         picks={picks}
+        tournaments={tournaments}
         open={slipOpen}
         onToggle={() => setSlipOpen((o) => !o)}
+        onEdit={updatePick}
         onRemove={(p) => setPicks((prev) => prev.filter((x) => x !== p))}
         onClear={() => setPicks([])}
       />
@@ -333,6 +341,8 @@ export default function App() {
         setTarget={setAutoTarget}
         minOdds={autoMinOdds}
         setMinOdds={setAutoMinOdds}
+        topLeaguesFirst={autoTopLeagues}
+        setTopLeaguesFirst={setAutoTopLeagues}
         onGenerate={runAutoPick}
       />
       <BookingLoadModal open={bookingOpen} onClose={() => setBookingOpen(false)} onApply={applyBooking} />

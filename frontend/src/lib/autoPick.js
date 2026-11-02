@@ -3,6 +3,8 @@
 // respects a minimum-odds floor, and eases the floor step-by-step until it
 // reaches ~90% of the requested number of picks.
 
+import { leagueRank } from './constants.js';
+
 export const AUTO_HARD_MIN_ODDS = 1.02;
 export const AUTO_MAX_PICKS = 200;
 
@@ -72,7 +74,7 @@ export const availableAutoMarkets = (tournaments) => {
     .sort((a, b) => (['ou', 'ougg'].includes(a.cat) ? 0 : 1) - (['ou', 'ougg'].includes(b.cat) ? 0 : 1));
 };
 
-export function collectAutoPicks(tournaments, { markets, minOdds = 1.12, target = 10, filterEvent }) {
+export function collectAutoPicks(tournaments, { markets, minOdds = 1.12, target = 10, filterEvent, topLeaguesFirst = false }) {
   const goal = Math.ceil(target * 0.9);
   const floor0 = Math.max(AUTO_HARD_MIN_ODDS, Number(minOdds) || 1.12);
 
@@ -113,7 +115,13 @@ export function collectAutoPicks(tournaments, { markets, minOdds = 1.12, target 
         if (best) bestByMatch.set(best.matchKey, best);
       }
     }
-    return [...bestByMatch.values()].sort((a, b) => b.probability - a.probability);
+    return [...bestByMatch.values()].sort((a, b) => {
+      if (topLeaguesFirst) {
+        const rank = leagueRank(a.league) - leagueRank(b.league);
+        if (rank) return rank;
+      }
+      return b.probability - a.probability;
+    });
   };
 
   let rows = collect(floor0);

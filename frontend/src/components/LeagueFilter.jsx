@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { labelLeague } from '../lib/constants.js';
+import { labelLeague, leagueRank } from '../lib/constants.js';
 
 const rowCls = (active) =>
   `w-full text-left rounded-lg px-3 py-2 text-sm truncate transition-colors cursor-pointer ${
@@ -15,9 +15,11 @@ export default function LeagueFilter({ tournaments, counts, value, onChange }) {
     const seen = new Map();
     for (const t of tournaments) {
       const id = String(t.id);
-      if (!seen.has(id)) seen.set(id, { id, label: labelLeague(t.name, t.country), count: counts?.get(id) || 0 });
+      if (!seen.has(id)) seen.set(id, { id, name: t.name, label: labelLeague(t.name, t.country), count: counts?.get(id) || 0 });
     }
-    return [...seen.values()].sort((a, b) => a.label.localeCompare(b.label));
+    return [...seen.values()].sort(
+      (a, b) => leagueRank(a.name) - leagueRank(b.name) || a.label.localeCompare(b.label)
+    );
   }, [tournaments, counts]);
 
   const total = useMemo(() => [...(counts?.values() || [])].reduce((a, b) => a + b, 0), [counts]);

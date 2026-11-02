@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import EditPickDialog from './EditPickDialog.jsx';
 
 const buildShareText = (picks, totalOdds) => {
   const lines = [
@@ -17,9 +18,10 @@ const buildShareText = (picks, totalOdds) => {
   return lines.join('\n');
 };
 
-export default function SlipPanel({ picks, onRemove, onClear, open, onToggle }) {
+export default function SlipPanel({ picks, tournaments = [], onEdit, onRemove, onClear, open, onToggle }) {
   const [busy, setBusy] = useState('');
   const [toast, setToast] = useState('');
+  const [editing, setEditing] = useState(null);
 
   const totalOdds = picks.reduce((p, s) => p * s.odds, 1);
   const combinedProb = picks.length ? picks.reduce((p, s) => p * (s.probability ?? 1), 1) : 0;
@@ -141,7 +143,7 @@ export default function SlipPanel({ picks, onRemove, onClear, open, onToggle }) 
             </div>
             <div className="flex items-center gap-1">
               {picks.length > 0 && (
-                <button onClick={onClear} className="text-xs font-semibold text-slate-400 hover:text-rose-400 px-2 py-1 cursor-pointer">
+                <button onClick={() => { setEditing(null); onClear(); }} className="text-xs font-semibold text-slate-400 hover:text-rose-400 px-2 py-1 cursor-pointer">
                   Clear
                 </button>
               )}
@@ -179,11 +181,19 @@ export default function SlipPanel({ picks, onRemove, onClear, open, onToggle }) 
                       )}
                       <p className="text-[11px] text-emerald-400 truncate">{p.outcome} · {p.market}</p>
                     </div>
-                    <button onClick={() => onRemove(p)} className="text-slate-500 hover:text-rose-400 shrink-0 cursor-pointer">
-                      <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                        <path d="M18 6L6 18M6 6l12 12" />
-                      </svg>
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button onClick={() => setEditing(p)} title="Edit pick" className="text-slate-500 hover:text-emerald-400 cursor-pointer">
+                        <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M12 20h9" />
+                          <path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4z" />
+                        </svg>
+                      </button>
+                      <button onClick={() => onRemove(p)} title="Remove pick" className="text-slate-500 hover:text-rose-400 cursor-pointer">
+                        <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                          <path d="M18 6L6 18M6 6l12 12" />
+                        </svg>
+                      </button>
+                    </div>
                   </div>
                   <div className="flex items-center justify-between mt-1.5">
                     <span className="text-[11px] text-slate-500">{Math.round((p.probability ?? 0) * 100)}% chance</span>
@@ -246,6 +256,21 @@ export default function SlipPanel({ picks, onRemove, onClear, open, onToggle }) 
             <p className="text-[10px] text-slate-600 text-center mt-2">Probabilities are model estimates. Bet responsibly.</p>
           </footer>
         </aside>
+      )}
+
+      {editing && (
+        <EditPickDialog
+          key={editing.matchKey}
+          open
+          pick={editing}
+          tournaments={tournaments}
+          onClose={() => setEditing(null)}
+          onSave={(updated) => {
+            onEdit?.(editing, updated);
+            setEditing(null);
+            flash('Pick updated');
+          }}
+        />
       )}
     </>
   );
