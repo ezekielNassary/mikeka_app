@@ -7,7 +7,7 @@ let oddsCache = { ts: 0, data: null };
 let oddsPageCache = { ts: 0, data: {} };
 const ODDS_TTL = 300000; // 5 min — fetching all pages takes longer
 
-// Market IDs:
+// Market IDs for the list feed (fast, ~26 markets/event):
 //   1   = Match winner (1X2)
 //   18  = Over/Under goals
 //   10  = Draw no bet / Asian handicap
@@ -17,8 +17,13 @@ const ODDS_TTL = 300000; // 5 min — fetching all pages takes longer
 //   36  = Over/Under 1st half goals
 //   14  = Half/Full time (3-way)
 //   60100 = HT/FT
-//   136-183 = corners, cards, exact score (require authentication — NOT available while login is disabled)
 const MARKET_IDS = [1, 18, 10, 29, 11, 26, 36, 14, 60100].join(',');
+
+// Every SportyBet football market (corners, bookings, goalscorers, correct
+// score, halves...) — anonymous access returns all ~205 markets per event,
+// no login needed. Too heavy for the list feed, so it is fetched per event
+// when the user expands a match.
+const ALL_MARKET_IDS = [...Array.from({ length: 199 }, (_, i) => i + 1), 60100].join(',');
 
 function buildHeaders(extra = {}) {
   return {
@@ -152,6 +157,47 @@ function buildOddsPayload(data) {
     })),
   }));
   return { tournaments, totalEvents: (data.tournaments || []).reduce((s, t) => s + (t.events || []).length, 0) };
+}
+
+// Fetch every market for one event (used when the user expands a match).
+// Anonymous access already returns all ~205 markets; cached briefly in memory.
+const eventCache = new Map();
+const EVENT_TTL = 300000; // 5 min
+
+async function fetchEventOdds(eventId) {
+  const id = String(eventId || '').trim();
+  if (!/^sr:match:\d+$/.test(id)) throw new Error('Invalid event id');
+  const hit = eventCache.get(id);
+  if (hit && Date.now() - hit.ts < EVENT_TTL) return hit.data;
+
+  const url = `https://www.sportybet.com/api/tz/factsCenter/event?eventId=${encodeURIComponent(id)}&marketId=${ALL_MARKET_IDS}`;
+  const res = await fetch(url, { headers: buildHeaders() });
+  if (!res.ok) throw new Error(`SportyBet HTTP ${res.status}`);
+  const d = await res.json();
+  if (d.bizCode !== 10000 || !d.data) throw new Error('Event not found: ' + id);
+  const data = d.data;
+  const event = {
+    eventId: data.eventId,
+    homeTeam: data.homeTeamName,
+    awayTeam: data.awayTeamName,
+    startTime: data.estimateStartTime ? fmtLocal(data.estimateStartTime) : '',
+    startTimeUTC: data.estimateStartTime || null,
+    status: data.matchStatus || 'Not start',
+    markets: (data.markets || []).map(m => ({
+      name: m.name || m.desc,
+      specifier: m.specifier || '',
+      group: m.group || '',
+      outcomes: (m.outcomes || []).filter(o => o.isActive).map(o => ({
+        desc: o.desc,
+        odds: parseFloat(o.odds),
+        probability: parseFloat(o.probability),
+        outcomeId: o.id,
+      })),
+      marketId: m.id,
+    })),
+  };
+  eventCache.set(id, { ts: Date.now(), data: event });
+  return event;
 }
 
 // Find odds for a specific match by team names (normalized)
@@ -416,4 +462,4 @@ async function createSportyBetSlip(selections) {
   };
 }
 
-export { fetchSportyOdds, fetchSportyOddsPage, cacheAllOdds, fetchBooking, fetchBookingPreview, buildOddsPayload, buildPreviewPayload, findOddsForMatch, pickOptions, createSportyBetSlip };
+export { fetchSportyOdds, fetchSportyOddsPage, cacheAllOdds, fetchBooking, fetchBookingPreview, fetchEventOdds, buildOddsPayload, buildPreviewPayload, findOddsForMatch, pickOptions, createSportyBetSlip };

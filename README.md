@@ -70,6 +70,7 @@ cd frontend && pnpm install && pnpm dev
 - `GET /api/health` — status
 - `GET /api/odds` — all SportyBet prematch odds
 - `GET /api/odds/page/:pageNum` — one page of odds (progressive loading)
+- `GET /api/odds/event/:eventId` — all ~205 markets (corners, cards, goalscorers…) for one match
 - `GET /api/odds/booking/:code` — matches inside a SportyBet booking code
 - `GET /api/odds/team-stats?home=&away=` — FotMob last-5 + corners/cards
 - `GET /api/odds/match-insight?home=&away=` — form/H2H prediction boost

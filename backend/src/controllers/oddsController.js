@@ -1,6 +1,6 @@
 import { trackUsage } from '../middleware/auth.js';
 import { getPool } from '../db/index.js';
-import { fetchSportyOdds, fetchSportyOddsPage, cacheAllOdds, fetchBooking, fetchBookingPreview, buildOddsPayload, findOddsForMatch, pickOptions, createSportyBetSlip } from '../services/sportybet.js';
+import { fetchSportyOdds, fetchSportyOddsPage, cacheAllOdds, fetchBooking, fetchBookingPreview, fetchEventOdds, buildOddsPayload, findOddsForMatch, pickOptions, createSportyBetSlip } from '../services/sportybet.js';
 import { resolveTeam, findMatchId, getMatchDetails, buildLast5, summarize } from '../services/fotmob.js';
 
 export async function getOdds(req, res) {
@@ -90,6 +90,18 @@ export async function getOddsAll(req, res) {
     });
   } catch (e) {
     console.error('[odds:all]', e.message);
+    res.status(502).json({ error: e.message, source: 'SportyBet' });
+  }
+}
+
+export async function getEventOdds(req, res) {
+  const eventId = String(req.params.eventId || '').trim();
+  if (!eventId) return res.status(400).json({ error: 'eventId required' });
+  try {
+    const event = await fetchEventOdds(eventId);
+    res.json({ success: true, source: 'SportyBet', event });
+  } catch (e) {
+    console.error('[odds:event]', e.message);
     res.status(502).json({ error: e.message, source: 'SportyBet' });
   }
 }

@@ -1,10 +1,51 @@
 // FotMob research engine — API access, last-5 extraction, form summaries
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { UA, CACHE_DIR } from '../config.js';
 
-async function fotmobGet(pathname) {
-  const res = await fetch(`https://www.fotmob.com${pathname}`, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
+// FotMob's API now demands a signed `x-mas` header: base64(JSON {body, signature}),
+// signature = MD5(JSON(body) + secret).toUpperCase(), body = {url, code, foo, buildTime}.
+const MAS_FOO = 'production:0c6ea251deb968b0e59ca436c8d17506390adfa6';
+const MAS_SECRET = '9e906b50f4831f02b403a1ebbee784b292de97003f2c73fc3d858efe4b4a6a3c';
+let masBuild = { ts: 0, buildTime: '1797517924831' };
+
+function masHeader(url) {
+  const body = {
+    url,
+    code: Date.now(),
+    foo: MAS_FOO,
+    buildTime: masBuild.buildTime,
+  };
+  const sig = crypto.createHash('md5').update(JSON.stringify(body) + MAS_SECRET).digest('hex').toUpperCase();
+  return Buffer.from(JSON.stringify({ body, signature: sig }), 'utf8').toString('base64');
+}
+
+// Pull the current buildTime out of FotMob's app bundle when the API reports an
+// old build (buildTime changes on each FotMob deployment).
+async function refreshMasBuild() {
+  try {
+    const html = await (await fetch('https://www.fotmob.com/', { headers: { 'User-Agent': UA } })).text();
+    const m = html.match(/src="(https:\/\/static\.fotmob\.com\/_next\/static\/chunks\/_app-[^"]+\.js)"/);
+    if (!m) return false;
+    const js = await (await fetch(m[1], { headers: { 'User-Agent': UA } })).text();
+    const bt = js.match(/buildTime:\s*"(\d+)"/);
+    if (!bt) return false;
+    masBuild = { ts: Date.now(), buildTime: bt[1] };
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function fotmobGet(pathname, retry = true) {
+  const url = `https://www.fotmob.com${pathname}`;
+  const res = await fetch(url, {
+    headers: { 'User-Agent': UA, Accept: 'application/json', 'x-mas': masHeader(url) },
+  });
+  if ((res.status === 401 || res.status === 403) && retry) {
+    if (await refreshMasBuild()) return fotmobGet(pathname, false);
+  }
   if (!res.ok) throw new Error(`FotMob ${pathname} -> HTTP ${res.status}`);
   return res.json();
 }

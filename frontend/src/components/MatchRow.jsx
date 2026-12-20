@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { tier, kickoffState } from '../lib/constants.js';
 
 const MAIN_RE = /^(1x2|match result|full[- ]?time result)$/i;
@@ -72,11 +73,38 @@ function MarketRow({ market, event, pick, onPick, cols = 'grid-cols-2 sm:grid-co
 }
 
 export default function MatchRow({ event, expanded, onToggle, pick, onPick }) {
-  const markets = event.markets || [];
+  const [fullMarkets, setFullMarkets] = useState(null);
+  const [loadingFull, setLoadingFull] = useState(false);
+  const [query, setQuery] = useState('');
+  const marketRefs = useRef([]);
+  const markets = fullMarkets || event.markets || [];
+  const q = query.trim().toLowerCase();
+  const visible = q ? markets.filter((m) => shortLabel(m).toLowerCase().includes(q)) : markets;
   const mainMarket = markets.find(isMainMarket) || markets[0];
   const strong = collectTop(markets, 3);
   const allStrong = strong.length === 3 && strong.every((s) => s.outcome.probability > STRONG_PROB);
   const kick = kickoffState(event.startTimeUTC, event.status);
+
+  const scrollToMarket = (i) => {
+    const el = marketRefs.current[i];
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  // Load every market (~205) the first time this match is expanded.
+  useEffect(() => {
+    if (!expanded || fullMarkets) return;
+    let alive = true;
+    setLoadingFull(true);
+    fetch(`/api/odds/event/${encodeURIComponent(event.eventId)}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (!alive) return;
+        if (d.event?.markets?.length) setFullMarkets(d.event.markets);
+      })
+      .catch(() => {})
+      .finally(() => { if (alive) setLoadingFull(false); });
+    return () => { alive = false; };
+  }, [expanded, event.eventId, fullMarkets]);
 
   return (
     <div className={`rounded-xl border bg-ink-850/60 overflow-hidden animate-fade-in ${pick ? 'border-emerald-500/80' : 'border-ink-700'}`}>
@@ -105,7 +133,7 @@ export default function MatchRow({ event, expanded, onToggle, pick, onPick }) {
         </div>
         {markets.length > 0 && (
           <span className="hidden sm:inline text-[10px] font-semibold text-slate-500 shrink-0">
-            {expanded ? 'Less' : `${markets.length} markets`}
+            {expanded ? 'Less' : fullMarkets ? `${fullMarkets.length} markets` : 'All markets'}
           </span>
         )}
         <svg
@@ -154,8 +182,45 @@ export default function MatchRow({ event, expanded, onToggle, pick, onPick }) {
       {/* Expanded: all markets. */}
       {expanded && (
         <div className="px-3 sm:px-3.5 pb-3 space-y-3">
-          {markets.map((m, i) => (
-            <MarketRow key={i} market={m} event={event} pick={pick} onPick={onPick} />
+          {loadingFull && (
+            <p className="text-[11px] text-slate-500 flex items-center gap-1.5">
+              <span className="inline-block w-3 h-3 rounded-full border-2 border-ink-700 border-t-emerald-400 animate-spin" />
+              Loading all markets…
+            </p>
+          )}
+          {!loadingFull && fullMarkets && (
+            <p className="text-[11px] text-slate-500">
+              {q ? `${visible.length} of ${markets.length} markets` : `${markets.length} markets`}
+            </p>
+          )}
+          {!loadingFull && markets.length > 1 && (
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search markets…"
+              className="w-full rounded-lg border border-ink-700 bg-ink-900 px-2.5 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500/70"
+            />
+          )}
+          {!loadingFull && visible.length > 1 && (
+            <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 [scrollbar-width:thin]">
+              {visible.map((m, i) => (
+                <button
+                  key={i}
+                  onClick={() => scrollToMarket(i)}
+                  className="shrink-0 whitespace-nowrap text-[10px] font-medium px-2 py-1 rounded-full border border-ink-700 text-slate-300 hover:border-emerald-500/60 hover:text-emerald-300 cursor-pointer"
+                >
+                  {shortLabel(m)}
+                </button>
+              ))}
+            </div>
+          )}
+          {!loadingFull && q && visible.length === 0 && (
+            <p className="text-[11px] text-slate-500">No markets match “{query.trim()}”.</p>
+          )}
+          {visible.map((m, i) => (
+            <div key={i} ref={(el) => { marketRefs.current[i] = el; }}>
+              <MarketRow market={m} event={event} pick={pick} onPick={onPick} />
+            </div>
           ))}
         </div>
       )}
@@ -165,7 +230,7 @@ export default function MatchRow({ event, expanded, onToggle, pick, onPick }) {
           onClick={onToggle}
           className="w-full text-center text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 py-2 border-t border-ink-700/60 cursor-pointer"
         >
-          Show all {markets.length} markets
+          {fullMarkets ? `Show all ${fullMarkets.length} markets` : 'Show all markets'}
         </button>
       )}
     </div>
